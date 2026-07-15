@@ -22,3 +22,9 @@ selenium-debug.log
 package-lock.json
 yarn.lock
 .vite/
+
+/generated/prisma
+
+/generated/prisma
+
+/generated/prisma
