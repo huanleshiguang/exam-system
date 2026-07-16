@@ -3,10 +3,20 @@ import { UserController } from './user.controller';
 import { UserService } from './user.service';
 import { RedisModule } from '@app/redis';
 import { PrismaModule } from '@app/prisma';
+import { EmailModule } from '@app/email';
+import { AuthGuard } from '@app/common';
+import { APP_GUARD } from '@nestjs/core';
+import { CommonModule } from '@app/common';
 
 @Module({
-  imports: [RedisModule, PrismaModule],
+  imports: [RedisModule, PrismaModule, EmailModule, CommonModule],
   controllers: [UserController],
-  providers: [UserService],
+  providers: [
+    UserService,
+    {
+      provide: APP_GUARD,
+      useClass: AuthGuard,
+    },
+  ],
 })
 export class UserModule {}

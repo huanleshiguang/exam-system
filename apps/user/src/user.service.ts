@@ -1,59 +1,122 @@
-import { Injectable } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { PrismaService } from '@app/prisma';
+import { RedisService } from '@app/redis';
+import { RegisterUserDto } from './dto/register-user.dto';
+import { LoginUserDto } from './dto/login-user.dto';
+import { UpdateUserPasswordDto } from './dto/update-user-password.dto';
 
 @Injectable()
 export class UserService {
-  constructor(private readonly prisma: PrismaService) {}
+  @Inject(PrismaService)
+  private prismaService: PrismaService;
 
-  getHello(): string {
-    return 'Hello World!';
+  @Inject(RedisService)
+  private redisService: RedisService;
+
+  private logger = new Logger();
+
+  async register(user: RegisterUserDto) {
+    const captcha = await this.redisService.get(`captcha_${user.email}`);
+    console.log(captcha, 'captcha');
+    console.log(user.email, 'user.email');
+
+    if (!captcha) {
+      throw new HttpException('验证码已失效', HttpStatus.BAD_REQUEST);
+    }
+
+    if (user.captcha !== captcha) {
+      throw new HttpException('验证码不正确', HttpStatus.BAD_REQUEST);
+    }
+
+    const foundUser = await this.prismaService.client.user.findUnique({
+      where: {
+        username: user.username,
+      },
+    });
+
+    if (foundUser) {
+      throw new HttpException('用户已存在', HttpStatus.BAD_REQUEST);
+    }
+
+    try {
+      return await this.prismaService.client.user.create({
+        data: {
+          username: user.username,
+          password: user.password,
+          email: user.email,
+        },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          createTime: true,
+        },
+      });
+    } catch (e) {
+      this.logger.error(e, UserService);
+      throw new HttpException('注册失败', HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
-  async create(
-    data: Partial<{ username: string; password: string; email: string }>,
-  ) {
-    const username = data?.username?.trim();
-    const password = data?.password?.trim();
-    const email = data?.email?.trim();
-
-    if (!username || !password || !email) {
-      return {
-        success: false,
-        message: '用户名、密码和邮箱不能为空',
-      };
-    }
-
-    const existing = await this.prisma.client.user.findFirst({
+  async login(loginUserDto: LoginUserDto) {
+    const foundUser = await this.prismaService.client.user.findUnique({
       where: {
-        OR: [{ username }, { email }],
+        username: loginUserDto.username,
       },
     });
 
-    if (existing) {
-      return {
-        success: false,
-        message: '用户名或邮箱已存在',
-      };
+    if (!foundUser) {
+      throw new HttpException('用户不存在', HttpStatus.BAD_REQUEST);
     }
 
-    const user = await this.prisma.client.user.create({
-      data: {
-        username,
-        password,
-        email,
-      },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        createTime: true,
+    if (foundUser.password !== loginUserDto.password) {
+      throw new HttpException('密码错误', HttpStatus.BAD_REQUEST);
+    }
+
+    const { password, ...restInfo } = foundUser;
+    return restInfo;
+  }
+
+  async updatePassword(passwordDto: UpdateUserPasswordDto) {
+    const captcha = await this.redisService.get(
+      `update_password_captcha_${passwordDto.email}`,
+    );
+
+    if (!captcha) {
+      throw new HttpException('验证码已失效', HttpStatus.BAD_REQUEST);
+    }
+
+    if (passwordDto.captcha !== captcha) {
+      throw new HttpException('验证码不正确', HttpStatus.BAD_REQUEST);
+    }
+
+    const foundUser = await this.prismaService.client.user.findUnique({
+      where: {
+        username: passwordDto.username,
       },
     });
+    if (!foundUser) {
+      throw new HttpException('用户不存在', HttpStatus.BAD_REQUEST);
+    }
+    foundUser.password = passwordDto.password;
 
-    return {
-      success: true,
-      message: '注册成功',
-      data: user,
-    };
+    try {
+      await this.prismaService.client.user.update({
+        where: {
+          id: foundUser.id,
+        },
+        data: foundUser,
+      });
+      return '密码修改成功';
+    } catch (e) {
+      this.logger.error(e, UserService);
+      return '密码修改失败';
+    }
   }
 }
