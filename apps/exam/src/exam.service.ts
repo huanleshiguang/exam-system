@@ -74,4 +74,22 @@ export class ExamService {
       },
     });
   }
+  async unpublish(userId: number, id: number) {
+    return this.prismaService.client.exam.update({
+      where: {
+        id,
+        createUserId: userId,
+      },
+      data: {
+        isPublish: false,
+      },
+    });
+  }
+  async find(id: number) {
+    return this.prismaService.client.exam.findUnique({
+      where: {
+        id,
+      },
+    });
+  }
 }

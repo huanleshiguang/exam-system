@@ -7,6 +7,8 @@ import {
   Post,
   Query,
   SetMetadata,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
 import { UserService } from './user.service';
 import { RedisService } from '@app/redis';
@@ -43,6 +45,9 @@ export class UserController {
     return '发送成功';
   }
   @Post('register')
+  @UsePipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: false }),
+  )
   async register(@Body() body: RegisterUserDto) {
     return await this.userService.register(body);
   }

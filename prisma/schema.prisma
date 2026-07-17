@@ -7,15 +7,17 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+
 model User {
-  id         Int      @id @default(autoincrement())
-  username   String   @unique @db.VarChar(50)
-  password   String   @db.VarChar(50)
-  email      String   @db.VarChar(50)
+  id  Int @id @default(autoincrement())
+  username String @db.VarChar(50) @unique
+  password String @db.VarChar(50)
+  email String @db.VarChar(50)
   createTime DateTime @default(now())
   updateTime DateTime @updatedAt
 
   exams  Exam[]
+  answers Answer[]
 }
 
 model Exam {
@@ -29,4 +31,21 @@ model Exam {
 
   createUserId Int
   createUser     User  @relation(fields: [createUserId], references: [id])
+
+  answers Answer[]
+}
+
+
+model Answer {
+  id  Int @id @default(autoincrement())
+  content String @db.Text 
+  score Int
+  createTime DateTime @default(now())
+  updateTime DateTime @updatedAt
+
+  answererId Int
+  answerer     User  @relation(fields: [answererId], references: [id])
+
+  examId Int
+  exam     Exam  @relation(fields: [examId], references: [id])
 }
