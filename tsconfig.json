@@ -21,37 +21,18 @@
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
+    "inlineSourceMap": false, // ✅ 使用外部文件
     "paths": {
-      "@app/common": [
-        "libs/common/src"
-      ],
-      "@app/common/*": [
-        "libs/common/src/*"
-      ],
-      "@app/email": [
-        "libs/email/src"
-      ],
-      "@app/email/*": [
-        "libs/email/src/*"
-      ],
-      "@app/excel": [
-        "libs/excel/src"
-      ],
-      "@app/excel/*": [
-        "libs/excel/src/*"
-      ],
-      "@app/prisma": [
-        "libs/prisma/src"
-      ],
-      "@app/prisma/*": [
-        "libs/prisma/src/*"
-      ],
-      "@app/redis": [
-        "libs/redis/src"
-      ],
-      "@app/redis/*": [
-        "libs/redis/src/*"
-      ]
+      "@app/common": ["libs/common/src"],
+      "@app/common/*": ["libs/common/src/*"],
+      "@app/email": ["libs/email/src"],
+      "@app/email/*": ["libs/email/src/*"],
+      "@app/excel": ["libs/excel/src"],
+      "@app/excel/*": ["libs/excel/src/*"],
+      "@app/prisma": ["libs/prisma/src"],
+      "@app/prisma/*": ["libs/prisma/src/*"],
+      "@app/redis": ["libs/redis/src"],
+      "@app/redis/*": ["libs/redis/src/*"]
     },
     "strictPropertyInitialization": false
   }
